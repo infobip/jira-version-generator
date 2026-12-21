@@ -68,17 +68,12 @@ public class JiraVersionGenerator {
         List<Commit> versionCommits = getAllCommitsNewerThanPreviousRelease();
 
         SerializedVersion version = jiraService.findVersion(projectKey, prefixedVersionName)
-                .orElseGet(() -> createNewVersion(projectKey, prefixedVersionName));
+                .orElseGet(() -> jiraService.createJiraVersion(projectKey, prefixedVersionName));
 
         List<IssueKey> issuesSolvedInVersion = getIssueKeys(versionCommits, projectKey);
-        jiraService.addVersionToIssues(version.getName(), projectKey, issuesSolvedInVersion);
+        jiraService.addVersionToIssues(version, issuesSolvedInVersion);
         LocalDate releaseDate = releaseCommit.getAuthorTimestamp().toInstant().atZone(clock.getZone()).toLocalDate();
         jiraService.releaseVersion(version, releaseDate);
-    }
-
-    private SerializedVersion createNewVersion(ProjectKey projectKey, String prefixedVersionName) {
-        SerializedVersion version = new SerializedVersion(null, prefixedVersionName, projectKey.getValue(), null, false);
-        return jiraService.createJiraVersion(version);
     }
 
     private List<IssueKey> getIssueKeys(List<Commit> versionCommits, ProjectKey projectKey) {

@@ -21,6 +21,7 @@ import com.atlassian.sal.api.net.ResponseException;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.DeserializationFeature;
+import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.infobip.infrastructure.ObjectMapperFactory;
 
@@ -31,7 +32,9 @@ import java.util.*;
 import static com.atlassian.sal.api.net.Request.MethodType;
 
 /**
- * @see <a href="https://docs.atlassian.com/jira/REST/6.4/">JIRA 6.4 REST API documentation</a>
+ * Communicates with Jira Cloud through the primary Jira application link.
+ *
+ * @see <a href="https://developer.atlassian.com/cloud/jira/platform/rest/v2/">Jira Cloud REST API v2 documentation</a>
  */
 public class JiraService {
 
@@ -51,33 +54,46 @@ public class JiraService {
 				.findFirst();
 	}
 
-	SerializedVersion createJiraVersion(SerializedVersion version) {
+	SerializedVersion createJiraVersion(ProjectKey projectKey, String name) {
 
-		String responseJson = executeJsonHttpRequest(MethodType.POST, "/rest/api/2/version", version);
+		Map<String, Object> body = new LinkedHashMap<>();
+		body.put("name", name);
+		body.put("projectId", getProjectId(projectKey));
+
+		String responseJson = executeJsonHttpRequest(MethodType.POST, "/rest/api/2/version", toJson(body));
 
 		return toObject(responseJson, SerializedVersion.class);
 	}
 
-	void addVersionToIssues(String versionName,
-	                        ProjectKey projectKey,
-	                        List<IssueKey> issueKeys) {
+	void addVersionToIssues(SerializedVersion version, List<IssueKey> issueKeys) {
+
+		String body = toJson(Map.of("update",
+		                            Map.of("fixVersions",
+		                                   List.of(Map.of("add", Map.of("id", version.getId()))))));
 
 		for (IssueKey issueKey : issueKeys) {
-			String body = String.format(
-					"{\"update\":{\"fixVersions\":[{\"add\":{\"name\":\"%s\",\"project\":\"%s\"}}]}}",
-					versionName,
-					projectKey.getValue());
 			executeJsonHttpRequest(MethodType.PUT, "/rest/api/2/issue/" + issueKey, body);
 		}
 	}
 
 	void releaseVersion(SerializedVersion version, LocalDate releaseDate) {
 
-		String body = String.format(
-				"{\"released\":true,\"releaseDate\":\"%s\"}",
-				releaseDate);
+		Map<String, Object> body = new LinkedHashMap<>();
+		body.put("released", true);
+		body.put("releaseDate", releaseDate.toString());
 
-		executeJsonHttpRequest(MethodType.PUT, "/rest/api/2/version/" + version.getId(), body);
+		executeJsonHttpRequest(MethodType.PUT, "/rest/api/2/version/" + version.getId(), toJson(body));
+	}
+
+	private long getProjectId(ProjectKey projectKey) {
+
+		String projectJson = executeJsonHttpRequest(MethodType.GET, "/rest/api/2/project/" + projectKey.getValue());
+
+		try {
+			return Long.parseLong(toObject(projectJson, JsonNode.class).path("id").asText());
+		} catch (NumberFormatException e) {
+			throw new JiraServiceException("Failed to read id of Jira project " + projectKey.getValue() + " from " + projectJson, e);
+		}
 	}
 
 	private List<SerializedVersion> getVersions(ProjectKey projectKey) {
@@ -88,7 +104,7 @@ public class JiraService {
 		try {
 			return objectMapper.readValue(versionsJson, new TypeReference<List<SerializedVersion>>() {});
 		} catch (IOException e) {
-			throw new JiraServiceException("Failed ", e);
+			throw new JiraServiceException("Failed to deserialize versions of project " + projectKey.getValue(), e);
 		}
 	}
 
@@ -101,11 +117,6 @@ public class JiraService {
 		}
 
 		return applicationLink.createAuthenticatedRequestFactory();
-	}
-
-	private String executeJsonHttpRequest(MethodType methodType, String url, Object body) {
-
-		return executeJsonHttpRequest(methodType, url, toJson(body));
 	}
 
 	private String executeJsonHttpRequest(MethodType methodType, String url, String body) {

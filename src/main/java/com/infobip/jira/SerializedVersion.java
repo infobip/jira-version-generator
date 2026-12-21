@@ -25,14 +25,14 @@ class SerializedVersion {
 
     private final String id;
     private final String name;
-    private final String project;
+    private final Long projectId;
     private final LocalDate releaseDate;
     private final Boolean released;
 
-    SerializedVersion(@Nullable  String id, String name, String project, @Nullable LocalDate releaseDate, @Nullable Boolean released) {
+    SerializedVersion(@Nullable String id, String name, @Nullable Long projectId, @Nullable LocalDate releaseDate, @Nullable Boolean released) {
         this.id = id;
         this.name = name;
-        this.project = project;
+        this.projectId = projectId;
         this.releaseDate = releaseDate;
         this.released = released;
     }

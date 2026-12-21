@@ -35,21 +35,21 @@ public class SerializedVersionTest {
     @Test
     public void shouldCorrectlySerializeVersion() throws JsonProcessingException {
 
-        SerializedVersion version = new SerializedVersion(null, "1.0.0", "ABC", startOf2016, false);
+        SerializedVersion version = new SerializedVersion(null, "1.0.0", 10901L, startOf2016, false);
 
         String actual = objectMapper.writeValueAsString(version);
 
         then(actual).isEqualTo(
-                "{\"id\":null,\"name\":\"1.0.0\",\"project\":\"ABC\",\"releaseDate\":\"2016-01-01\",\"released\":false}");
+                "{\"id\":null,\"name\":\"1.0.0\",\"projectId\":10901,\"releaseDate\":\"2016-01-01\",\"released\":false}");
     }
 
     @Test
     public void shouldCorrectlyDeserializeVersion() throws IOException {
 
-        String json = "{\"id\":\"1\",\"name\":\"1.0.0\",\"project\":\"ABC\",\"releaseDate\":\"2016-01-01\",\"released\":false}";
+        String json = "{\"id\":\"1\",\"name\":\"1.0.0\",\"projectId\":10901,\"releaseDate\":\"2016-01-01\",\"released\":false}";
 
         SerializedVersion actual = objectMapper.readValue(json, SerializedVersion.class);
 
-        then(actual).isEqualTo(new SerializedVersion("1", "1.0.0", "ABC", startOf2016, false));
+        then(actual).isEqualTo(new SerializedVersion("1", "1.0.0", 10901L, startOf2016, false));
     }
 }
