@@ -100,7 +100,7 @@ public class JiraVersionGeneratorHookTest {
         givenCommits(olderRefChange, secondReleaseCommit);
 
         givenJiraVersionDoesNotExist();
-        givenCreatedVersion("1", "1.0.1", "TEST");
+        givenCreatedVersion("1", "1.0.1");
 
         whenPostReceive(latestRefChange);
         whenPostReceive(olderRefChange);
@@ -120,7 +120,7 @@ public class JiraVersionGeneratorHookTest {
         givenCommits(olderRefChange, secondReleaseCommit);
 
         givenJiraVersionDoesNotExist();
-        givenCreatedVersion("1", "infobip-test-1.0.1", "TEST");
+        givenCreatedVersion("1", "infobip-test-1.0.1");
 
         whenPostReceive(latestRefChange);
         whenPostReceive(olderRefChange);
@@ -141,7 +141,7 @@ public class JiraVersionGeneratorHookTest {
         givenCommits(olderRefChange, secondCommit);
 
         givenJiraVersionDoesNotExist();
-        givenCreatedVersion("1", "1.0.1", "TEST");
+        givenCreatedVersion("1", "1.0.1");
 
         whenPostReceive(latestRefChange);
         whenPostReceive(olderRefChange);
@@ -165,7 +165,7 @@ public class JiraVersionGeneratorHookTest {
         givenCommits(olderRefChange, secondCommit, thirdCommit);
 
         givenJiraVersionDoesNotExist();
-        givenCreatedVersion("1", "1.0.0", "TEST");
+        givenCreatedVersion("1", "1.0.0");
 
         whenPostReceive(olderRefChange);
         whenPostReceive(latestRefChange);
@@ -187,7 +187,7 @@ public class JiraVersionGeneratorHookTest {
         givenCommits(olderRefChange, secondCommit);
 
         givenJiraVersionDoesNotExist();
-        givenCreatedVersion("1", "1.0.0", "TEST");
+        givenCreatedVersion("1", "1.0.0");
 
         whenPostReceive(latestRefChange);
         whenPostReceive(olderRefChange);
@@ -208,13 +208,13 @@ public class JiraVersionGeneratorHookTest {
                 givenCommit("Merge pull request #2 in TEST/test-project from TEST-1", START_OF_2016),
                 givenCommit("Merge pull request #1 in TEST/test-project from TEST-2", START_OF_2016));
         givenJiraVersionDoesNotExist();
-        givenCreatedVersion("1", "1.0.0", "TEST");
+        givenCreatedVersion("1", "1.0.0");
 
         whenPostReceive(latestRefChange);
 
-        then(jiraService).should().createJiraVersion(unreleasedSerializedVersion("1.0.0", "TEST"));
+        then(jiraService).should().createJiraVersion(new ProjectKey("TEST"), "1.0.0");
 
-        then(jiraService).should().addVersionToIssues("1.0.0", new ProjectKey("TEST"), Arrays.asList(new IssueKey(new ProjectKey("TEST"), new IssueId("1")), new IssueKey(new ProjectKey("TEST"), new IssueId("2"))));
+        then(jiraService).should().addVersionToIssues(createdVersion("1", "1.0.0"), Arrays.asList(new IssueKey(new ProjectKey("TEST"), new IssueId("1")), new IssueKey(new ProjectKey("TEST"), new IssueId("2"))));
     }
 
     @Test
@@ -229,13 +229,13 @@ public class JiraVersionGeneratorHookTest {
                 givenCommit("Merge pull request #295 in TEST/test-project from ABCD-1", START_OF_2016),
                 givenCommit("Merge pull request #1 in TEST/test-project from TEST-2", START_OF_2016));
         givenJiraVersionDoesNotExist();
-        givenCreatedVersion("1", "1.0.0", "TEST");
+        givenCreatedVersion("1", "1.0.0");
 
         whenPostReceive(latestRefChange);
 
-        then(jiraService).should().createJiraVersion(unreleasedSerializedVersion("1.0.0", "TEST"));
+        then(jiraService).should().createJiraVersion(new ProjectKey("TEST"), "1.0.0");
 
-        then(jiraService).should().addVersionToIssues("1.0.0", new ProjectKey("TEST"), Arrays.asList(new IssueKey(new ProjectKey("TEST"), new IssueId("1")), new IssueKey(new ProjectKey("TEST"), new IssueId("2"))));
+        then(jiraService).should().addVersionToIssues(createdVersion("1", "1.0.0"), Arrays.asList(new IssueKey(new ProjectKey("TEST"), new IssueId("1")), new IssueKey(new ProjectKey("TEST"), new IssueId("2"))));
     }
 
     @Test
@@ -248,17 +248,21 @@ public class JiraVersionGeneratorHookTest {
                 givenCommit("Merge pull request #298 in TEST/test-project from test to master", START_OF_2016),
                 givenCommit("Merge pull request #2 in TEST/test-project from TEST-1, TEST-2, TEST-3", START_OF_2016));
         givenJiraVersionDoesNotExist();
-        givenCreatedVersion("1", "1.0.0", "TEST");
+        givenCreatedVersion("1", "1.0.0");
 
         whenPostReceive(latestRefChange);
 
-        then(jiraService).should().createJiraVersion(unreleasedSerializedVersion("1.0.0", "TEST"));
+        then(jiraService).should().createJiraVersion(new ProjectKey("TEST"), "1.0.0");
 
-        then(jiraService).should().addVersionToIssues("1.0.0", new ProjectKey("TEST"), Arrays.asList(new IssueKey(new ProjectKey("TEST"), new IssueId("1")), new IssueKey(new ProjectKey("TEST"), new IssueId("2")), new IssueKey(new ProjectKey("TEST"), new IssueId("3"))));
+        then(jiraService).should().addVersionToIssues(createdVersion("1", "1.0.0"), Arrays.asList(new IssueKey(new ProjectKey("TEST"), new IssueId("1")), new IssueKey(new ProjectKey("TEST"), new IssueId("2")), new IssueKey(new ProjectKey("TEST"), new IssueId("3"))));
     }
 
-    private void givenCreatedVersion(String id, String name, String project) {
-        given(jiraService.createJiraVersion(any())).willReturn(new SerializedVersion(id, name, project, null, false));
+    private void givenCreatedVersion(String id, String name) {
+        given(jiraService.createJiraVersion(any(), any())).willReturn(createdVersion(id, name));
+    }
+
+    private SerializedVersion createdVersion(String id, String name) {
+        return new SerializedVersion(id, name, 10901L, null, false);
     }
 
     private void givenSetting(String key, String value) {
@@ -288,10 +292,6 @@ public class JiraVersionGeneratorHookTest {
         jiraVersionGeneratorHook.postUpdate(context, request);
     }
 
-    private SerializedVersion unreleasedSerializedVersion(String name, String Project) {
-
-        return new SerializedVersion(null, name, Project, null, false);
-    }
 
     private void thenGetCommits(VerificationMode verificationMode, RefChange refChange) {
 

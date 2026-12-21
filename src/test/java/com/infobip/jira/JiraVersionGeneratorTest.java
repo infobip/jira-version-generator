@@ -68,7 +68,7 @@ public class JiraVersionGeneratorTest {
                         givenCommit("3", "[maven-release-plugin] prepare for next development iteration", START_OF_2016),
                         givenCommit("4", "[maven-release-plugin] prepare release test-project-1.0.0", START_OF_2016));
         given(jiraService.findVersion(any(), any())).willReturn(Optional.empty());
-        given(jiraService.createJiraVersion(any())).willReturn(new SerializedVersion(null, "1.0.1", "TEST", null, null));
+        given(jiraService.createJiraVersion(any(), any())).willReturn(new SerializedVersion(null, "1.0.1", 10901L, null, null));
 
         jiraVersionGenerator.generate("", new ProjectKey("TEST"));
 
@@ -86,11 +86,11 @@ public class JiraVersionGeneratorTest {
                         givenCommit("2", "[maven-release-plugin] prepare for next development iteration", START_OF_2016),
                         givenCommit("3", "[maven-release-plugin] prepare release test-project-1.0.0", START_OF_2016));
         given(jiraService.findVersion(any(), any())).willReturn(Optional.empty());
-        given(jiraService.createJiraVersion(any())).willReturn(new SerializedVersion("1", "1.0.1", "TEST", null, null));
+        given(jiraService.createJiraVersion(any(), any())).willReturn(new SerializedVersion("1", "1.0.1", 10901L, null, null));
 
         jiraVersionGenerator.generate("", new ProjectKey("TEST"));
 
-        then(jiraService).should().createJiraVersion(new SerializedVersion(null, "1.0.1", "TEST", null, false));
+        then(jiraService).should().createJiraVersion(new ProjectKey("TEST"), "1.0.1");
     }
 
     @Test
@@ -104,12 +104,11 @@ public class JiraVersionGeneratorTest {
                         givenCommit("3", "[maven-release-plugin] prepare for next development iteration", START_OF_2016),
                         givenCommit("4", "[maven-release-plugin] prepare release test-project-1.0.0", START_OF_2016));
         given(jiraService.findVersion(any(), any())).willReturn(Optional.empty());
-        given(jiraService.createJiraVersion(any())).willReturn(new SerializedVersion(null, "1.0.1", "TEST", null, null));
+        given(jiraService.createJiraVersion(any(), any())).willReturn(new SerializedVersion(null, "1.0.1", 10901L, null, null));
 
         jiraVersionGenerator.generate("", new ProjectKey("TEST"));
 
-        then(jiraService).should().addVersionToIssues("1.0.1",
-                new ProjectKey("TEST"),
+        then(jiraService).should().addVersionToIssues(new SerializedVersion(null, "1.0.1", 10901L, null, null),
                 List.of(new IssueKey(new ProjectKey("TEST"), new IssueId("1"))));
     }
 
@@ -123,11 +122,11 @@ public class JiraVersionGeneratorTest {
                         givenCommit("3", "[maven-release-plugin] prepare for next development iteration", START_OF_2016),
                         givenCommit("4", "[maven-release-plugin] prepare release test-project-1.0.0", START_OF_2016));
         given(jiraService.findVersion(any(), any())).willReturn(Optional.empty());
-        given(jiraService.createJiraVersion(any())).willReturn(new SerializedVersion(null, "1.0.1", "TEST", null, null));
+        given(jiraService.createJiraVersion(any(), any())).willReturn(new SerializedVersion(null, "1.0.1", 10901L, null, null));
 
         jiraVersionGenerator.generate("", new ProjectKey("TEST"));
 
-        then(jiraService).should().releaseVersion(new SerializedVersion(null, "1.0.1", "TEST", null, null), LocalDate.of(2016, 1, 1));
+        then(jiraService).should().releaseVersion(new SerializedVersion(null, "1.0.1", 10901L, null, null), LocalDate.of(2016, 1, 1));
     }
 
     private void givenJiraVersionGeneratorWithReleaseCommit(Commit commit) {
