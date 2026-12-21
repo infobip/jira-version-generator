@@ -1,3 +1,10 @@
+## 4.1.0
+
+  - support Jira Cloud (via a Bitbucket application link to Jira Cloud):
+    - create versions with `projectId` instead of the project key
+    - add fix versions to issues by version id
+  - build Jira request bodies with Jackson (version names are properly JSON-escaped)
+
 ## 4.0.0
 
   - upgrade to Bitbucket Data Center 10.2.6 (from 9.4.17) and set minimum supported version to 10.2.6
